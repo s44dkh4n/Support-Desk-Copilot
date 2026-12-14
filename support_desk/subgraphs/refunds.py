@@ -2,6 +2,7 @@
 
 extract -> check_policy -> approval (interrupt for refunds above the auto limit) -> issue
 """
+import re
 from datetime import date
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
@@ -47,14 +48,28 @@ def evaluate(customer_id: str, order_id: str, requested: float | None) -> dict:
     return {"eligible": True, "amount": round(amount, 2), "order": order}
 
 
+def match_order(text: str, orders: list[dict]) -> str:
+    """Deterministic fallback: an order id typed in the message, or the one order whose item is named."""
+    found = re.search(r"ORD-\d+", text.upper())
+    if found:
+        return found.group()
+    words = set(re.findall(r"[a-z0-9]+", text.lower()))
+    hits = [o["id"] for o in orders
+            if {w for w in re.findall(r"[a-z0-9]+", o["item"].lower()) if len(w) > 3} & words]
+    return hits[0] if len(hits) == 1 else ""
+
+
 def extract(state: RefundState, config) -> dict:
-    orders = "\n".join(f"{o['id']}: {o['item']} (${o['amount']:.2f}, {o['status']})"
-                       for o in db.list_orders(config["configurable"]["customer_id"]))
-    system = SystemMessage("Extract the refund request from the conversation. The customer's orders are:\n"
-                           f"{orders}")
-    req = invoke(lambda llm: llm.with_structured_output(RefundRequest, method="json_schema"),
-                 [system, *_recent_text(state["messages"])])
+    customer_orders = db.list_orders(config["configurable"]["customer_id"])
+    listing = "\n".join(f"{o['id']}: {o['item']} (${o['amount']:.2f}, {o['status']})" for o in customer_orders)
+    system = SystemMessage("Extract the refund request from the customer's latest message, using earlier "
+                           "messages only for context. Match the item they name to one of their orders:\n"
+                           f"{listing}")
+    recent = _recent_text(state["messages"])
+    req = invoke(lambda llm: llm.with_structured_output(RefundRequest, method="json_schema"), [system, *recent])
     order_id = (req.order_id or "").strip().upper()
+    if not order_id and recent:  # the model sometimes returns null: fall back to matching the latest message
+        order_id = match_order(str(recent[-1].content), customer_orders)
     return {"order_id": order_id, "amount": req.amount or 0.0, "reason": req.reason}
 
 
@@ -103,7 +118,7 @@ def issue(state: RefundState, config, *, store: BaseStore) -> dict:
     db.create_refund(order["id"], decision["amount"], state.get("reason", ""),
                      "approved" if approved else "rejected", decision["decided_by"], decision["note"])
     today = date.today().isoformat()
-    note = f" Note from our agent: {decision['note']}" if decision["note"] else ""
+    note = f" Note from our agent: {decision['note'].rstrip('.')}." if decision["note"] else ""
     if approved:
         adjusted = " (adjusted by a support agent)" if decision["action"] == "edit" else ""
         text = (f"Your refund of ${decision['amount']:.2f} for {order['item']} ({order['id']}) is approved{adjusted}."
