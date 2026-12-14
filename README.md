@@ -19,9 +19,9 @@ See [docs/architecture.md](docs/architecture.md) for the graph diagram and desig
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+.venv\Scripts\activate          
 pip install -r requirements.txt
-copy example.env .env           # macOS/Linux: cp example.env .env, then add your GROQ_API_KEY
+copy example.env .env           
 streamlit run app.py
 ```
 
