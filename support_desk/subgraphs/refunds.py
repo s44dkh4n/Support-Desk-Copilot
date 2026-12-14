@@ -70,7 +70,9 @@ def extract(state: RefundState, config) -> dict:
     order_id = (req.order_id or "").strip().upper()
     if not order_id and recent:  # the model sometimes returns null: fall back to matching the latest message
         order_id = match_order(str(recent[-1].content), customer_orders)
-    return {"order_id": order_id, "amount": req.amount or 0.0, "reason": req.reason}
+    # The model sometimes leaves the reason blank: fall back to the customer's own words for the reviewer
+    reason = req.reason.strip() or (str(recent[-1].content)[:120] if recent else "")
+    return {"order_id": order_id, "amount": req.amount or 0.0, "reason": reason}
 
 
 def ask_order(state: RefundState, config) -> dict:

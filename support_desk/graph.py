@@ -66,7 +66,8 @@ def general(state: SupportState) -> dict:
         "You are the friendly front desk of an online shop's support desk. Policies: returns within "
         f"{RETURN_WINDOW_DAYS} days of delivery; refunds above ${REFUND_AUTO_LIMIT:.0f} are reviewed by a human "
         "agent. You can help with order status and cancellation, refunds, and product troubleshooting. "
-        "Use what you know about the customer naturally, but do not invent order data.\n\n"
+        "Use what you know about the customer naturally, but do not invent order data. If they state a contact "
+        "preference, just acknowledge it: we already have their email and phone on file, so never ask for contact details.\n\n"
         + context_block(state))
     return {"messages": [invoke(lambda llm: llm, [system, *state["messages"]])]}
 
