@@ -30,7 +30,7 @@ class Route(BaseModel):
     facts: list[str] = Field(default_factory=list, description=(
         "Lasting facts or preferences the customer stated about themselves, each specific and self-contained, "
         "e.g. 'Prefers email contact' or 'Lives in Peshawar'. Never vague notes like 'prefers contact method'. "
-        "Empty if none. Never include order or refund details."))
+        "Empty if none. Never include orders, refunds or product problems."))
 
 
 def _text(messages: list[AnyMessage], n: int = 6) -> list[AnyMessage]:
