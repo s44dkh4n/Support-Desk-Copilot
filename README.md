@@ -36,14 +36,6 @@ Try, as Ayesha Khan:
 5. *I want a refund for the standing desk.* $329 pauses for the human review panel.
 6. Click **New conversation** and say hello: the bot still knows your preference.
 
-## Tests
-
-```bash
-pytest
-```
-
-The tests run offline (no API key needed). They cover the refund policy, the pause and resume of the approval step, memory across threads, summarisation, model fallback, and customer data isolation.
-
 ## Project structure
 
 ```
@@ -58,7 +50,6 @@ support_desk/
   chat.py                  helpers for the UI and tests
   subgraphs/               orders, refunds, tech_help
 scripts/seed_db.py         reset the demo data
-tests/                     pytest suite
 docs/architecture.md       diagram and design notes
 ```
 
@@ -68,4 +59,4 @@ Set in `.env` (see `example.env`): `GROQ_API_KEY`, `GROQ_MODEL`, `GROQ_FALLBACK_
 
 ## Tech
 
-Python, LangGraph, LangChain, Groq (`openai/gpt-oss-20b` with `gpt-oss-120b` fallback), SQLite, Streamlit, pytest.
+Python, LangGraph, LangChain, Groq (`openai/gpt-oss-20b` with `gpt-oss-120b` fallback), SQLite, Streamlit.
