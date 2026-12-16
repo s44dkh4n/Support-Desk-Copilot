@@ -52,7 +52,9 @@ def triage(state: SupportState, config, *, store: BaseStore) -> dict:
     previous = state.get("intent") or "none"
     system = SystemMessage(
         f"Classify the customer's latest message. The previous turn was handled as '{previous}'; if the "
-        "customer is answering a question from that flow (for example naming an order), keep that intent.")
+        "customer is answering a question from that flow (for example naming an order), keep that intent. "
+        "If the customer says troubleshooting did not work, or asks for a human agent, escalation or a "
+        "ticket about a product problem, the intent is 'tech'.")
     route = invoke(lambda llm: llm.with_structured_output(Route, method="json_schema"),
                    [system, *_text(state["messages"])])
     customer_id = config["configurable"]["customer_id"]
@@ -67,7 +69,9 @@ def general(state: SupportState) -> dict:
         f"{RETURN_WINDOW_DAYS} days of delivery; refunds above ${REFUND_AUTO_LIMIT:.0f} are reviewed by a human "
         "agent. You can help with order status and cancellation, refunds, and product troubleshooting. "
         "Use what you know about the customer naturally, but do not invent order data. If they state a contact "
-        "preference, just acknowledge it: we already have their email and phone on file, so never ask for contact details.\n\n"
+        "preference, just acknowledge it: we already have their email and phone on file, so never ask for contact details. "
+        "You cannot create tickets, refunds or cancellations yourself: never say you did, and point the customer "
+        "to what you can help with.\n\n"
         + context_block(state))
     return {"messages": [invoke(lambda llm: llm, [system, *state["messages"]])]}
 
